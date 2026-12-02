@@ -14,6 +14,7 @@ from app.config import IMAGE_DIR
 
 @st.cache_resource
 def initialize_resources():
+    download_artifacts()
     return load_resources(), get_transform()
 (resources, transform) = initialize_resources()
 model, device, index, gallery_ids, gallery_categories = resources
