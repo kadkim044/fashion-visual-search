@@ -2,51 +2,87 @@
 
 An end-to-end AI-powered fashion visual search engine built with PyTorch, ResNet50, Siamese Networks, FAISS, FastAPI, and Streamlit.
 
+**[Live Demo](https://fashion-visual-search.streamlit.app/) · [GitHub Repository](https://github.com/kadkim044/fashion-visual-search)**
+
 ## Overview
 
 This project implements an image-based fashion retrieval system that finds visually similar clothing and fashion products from an image query.
 
-Users can upload a fashion item image through a Streamlit interface and retrieve similar products from a gallery of over 44,000 fashion images.
+Users can upload a fashion item image through a Streamlit interface and retrieve similar products from a gallery of over 35,000 fashion images.
 
 The system uses a fine-tuned Siamese Network built on a ResNet50 backbone to generate normalized 256-dimensional image embeddings. FAISS performs efficient similarity search over the embedding gallery, while FastAPI exposes the retrieval pipeline through a REST API.
 
-The project demonstrates the development of a complete computer vision application, from model training and evaluation to backend integration and user-facing deployment.
+The project demonstrates the development of a complete computer vision application, from model training and evaluation to backend integration and cloud deployment.
 
 ## Demo
+
+**[Try the live application](https://fashion-visual-search.streamlit.app/)**
 
 ![Fashion Visual Search Demo](screenshots/DEMO.png)
 
 The application allows users to:
+
 - Upload a query image.
 - Select the number of retrieved results.
 - Visualize the most similar fashion products.
 - Inspect similarity scores for retrieved images.
 
+*The application is hosted on Streamlit Community Cloud's free tier. It may take some time to start after a period of inactivity.*
+
 ## Architecture
+
+### Model and retrieval pipeline
 
 ```mermaid
 flowchart TD
-    A["User uploads an image"] --> B["Streamlit Frontend"]
-    B --> C["FastAPI Backend"]
-    C --> D["Image Preprocessing"]
-    D --> E["Siamese Network"]
-    E --> F["256D Image Embedding"]
-    F --> G["FAISS Similarity Search"]
-    G --> H["Top-K Similar Products"]
-    H --> C
-    C --> B
-    B --> I["Display Results"]
+    A["User uploads an image"] --> B["Image preprocessing"]
+    B --> C["Siamese Network"]
+    C --> D["256D normalized embedding"]
+    D --> E["FAISS similarity search"]
+    E --> F["Top-K similar products"]
+    F --> G["Display results"]
+```
+
+### Application architecture
+
+The project supports two inference paths.
+
+**Local architecture:**
+
+```mermaid
+flowchart TD
+    A["Streamlit Frontend"] --> B["FastAPI Backend"]
+    B --> C["Shared Inference Module"]
+    C --> D["ResNet50 / Siamese Network"]
+    C --> E["FAISS Index"]
+    D --> F["Retrieved Products"]
+    E --> F
+    F --> B
+    B --> A
+```
+
+**Cloud deployment architecture:**
+
+```mermaid
+flowchart TD
+    A["Streamlit Community Cloud"] --> B["Streamlit Frontend"]
+    B --> C["Shared Inference Module"]
+    C --> D["Siamese Network"]
+    C --> E["FAISS Index"]
+    D --> F["Retrieved Products"]
+    E --> F
+    F --> B
 ```
 
 The application follows a modular architecture separating the user interface, API layer, and retrieval pipeline.
 
 1. **Frontend:** Streamlit provides the interface for uploading query images and displaying retrieval results.
-2. **Backend:** FastAPI handles image uploads, validates input, and orchestrates the search pipeline.
+2. **Backend:** FastAPI handles image uploads, validates input, and orchestrates the search pipeline in the local API architecture.
 3. **Feature extraction:** The Siamese Network processes the query image and generates a normalized 256-dimensional embedding.
 4. **Similarity search:** FAISS compares the query embedding against the precomputed gallery embeddings using inner product similarity.
-5. **Results:** The API returns the top-K most similar products, which are displayed by the frontend.
+5. **Results:** The retrieval pipeline returns the top-K most similar products, which are displayed by the frontend.
 
-The model and FAISS index are loaded once when the backend starts, avoiding repeated resource initialization for each request.
+The model and FAISS index are loaded once using Streamlit's resource caching or when the FastAPI backend starts, avoiding repeated resource initialization.
 
 Since the embeddings are L2-normalized, inner product similarity is equivalent to cosine similarity.
 
@@ -69,6 +105,7 @@ Both branches share the same network weights and process two input images indepe
 The model was trained using contrastive loss to learn an embedding space in which visually similar products are closer together and dissimilar products are farther apart.
 
 Training configuration:
+
 - Backbone: ResNet50 pretrained on ImageNet.
 - Embedding dimension: 256.
 - Loss function: Contrastive loss.
@@ -90,11 +127,13 @@ The model generates normalized 256-dimensional embeddings used by the FAISS retr
 The project uses the Fashion Product Images Small dataset from Kaggle.
 
 Dataset characteristics:
+
 - 44,419 usable images after cleaning.
 - 142 product categories.
 - Product metadata from `styles.csv`.
 
 The dataset was divided into:
+
 - Training gallery: 35,542 images.
 - Validation queries: 8,877 images.
 
@@ -122,6 +161,7 @@ Both approaches use FAISS for nearest-neighbor retrieval.
 The Siamese Network improved retrieval performance across all reported metrics.
 
 In particular:
+
 - Precision@10 improved by 3.50 percentage points.
 - mAP@10 improved by 4.42 percentage points.
 - mAP@50 improved by 9.10 percentage points.
@@ -143,6 +183,8 @@ The component timings were measured separately, excluding the first two warm-up 
 
 Model inference is the main computational bottleneck, while FAISS similarity search takes only a small fraction of the total request time.
 
+These measurements were obtained locally and may differ from cloud performance.
+
 ## Tech Stack
 
 | Technology | Purpose |
@@ -153,14 +195,22 @@ Model inference is the main computational bottleneck, while FAISS similarity sea
 | NumPy | Numerical operations and embeddings |
 | FAISS | Vector similarity search |
 | FastAPI | REST API backend |
-| Streamlit | User interface |
+| Streamlit | User interface and cloud deployment |
 | Pillow | Image loading and processing |
 | Pandas | Dataset exploration and metadata |
 | Matplotlib | Data visualization |
+| Hugging Face Hub | Model and gallery artifact hosting |
 | Pytest | Automated testing |
 | Git / GitHub | Version control |
 
 ## Installation
+
+### Requirements
+
+- Python 3.13
+- Git
+
+The dataset and trained model artifacts are not included in this repository. They are downloaded automatically from Hugging Face.
 
 ### 1. Clone the repository
 
@@ -178,8 +228,10 @@ source .venv/bin/activate
 
 ### 3. Install dependencies
 
+For local development, including FastAPI, testing, and notebook dependencies:
+
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
 
 ### 4. Download the model and gallery
@@ -192,79 +244,18 @@ python download_artifacts.py
 
 This automatically retrieves the required files from Hugging Face and places them in the expected directories.
 
-### 5. Launch the application
+The downloaded artifacts include:
 
-Start the FastAPI backend:
+- `siamese_30k.pth`
+- `siamese_index.faiss`
+- `gallery_metadata.npz`
+- Gallery images
 
-```bash
-uvicorn app.main:app --reload
-```
-
-In a separate terminal, activate the virtual environment and launch Streamlit:
-
-```bash
-streamlit run frontend.py
-```
-
-Open the URL displayed by Streamlit in your browser.
-
-### 6. Run the tests (optional)
-
-```bash
-python -m pytest -v
-```
-### Requirements
-
-- Python 3.13
-- Git
-- The Fashion Product Images Small dataset
-- The trained model checkpoint and FAISS index
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/kadkim044/fashion-visual-search.git
-cd fashion-visual-search
-```
-
-### 2. Create a virtual environment
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
-
-### 4. Prepare the data and model artifacts
-
-The dataset and trained model artifacts are not included in this repository.
-
-Place the original dataset and downloaded artifacts in the following locations:
-
-```text
-data/
-├── raw/
-│   ├── images/
-│   └── myntradataset/
-└── preprocessed/
-    ├── siamese_30k.pth
-    ├── siamese_index.faiss
-    └── gallery_metadata.npz
-```
-
-The metadata archive must contain the gallery image IDs and categories.
-
-The expected paths are defined in `app/config.py`.
+The original dataset files used for exploration and training are not automatically downloaded.
 
 ## Usage
 
-The application consists of two services: a FastAPI backend and a Streamlit frontend.
+The application consists of two services in the local development architecture: a FastAPI backend and a Streamlit frontend.
 
 ### 1. Start the API
 
@@ -299,6 +290,24 @@ The Streamlit interface will open in your browser.
 3. Click the search button.
 4. Explore the retrieved products and their similarity scores.
 
+## Deployment
+
+The application is publicly deployed using **Streamlit Community Cloud**.
+
+**[Open Fashion Visual Search](https://fashion-visual-search.streamlit.app/)**
+
+The deployment:
+
+- Uses the production dependencies defined in `requirements.txt`.
+- Downloads the trained model and gallery artifacts from Hugging Face at startup.
+- Uses Streamlit resource caching to avoid repeatedly loading the model and FAISS index.
+- Performs inference directly through the shared Python inference module.
+- Runs on CPU.
+
+The cloud deployment uses direct inference rather than a separate FastAPI server. The FastAPI backend remains part of the project and can be run independently for local API usage and testing.
+
+The first startup can take several minutes because the model, index, and gallery images must be downloaded and initialized. The free hosting tier may also put the application to sleep after inactivity.
+
 ## Testing
 
 Automated tests are implemented using Pytest.
@@ -310,6 +319,7 @@ python -m pytest -v
 ```
 
 The tests cover:
+
 - API health checks.
 - Valid image uploads and retrieval responses.
 - Invalid image handling.
@@ -323,9 +333,6 @@ fashion-visual-search/
 │   ├── __init__.py
 │   ├── config.py
 │   └── main.py
-├── data/
-│   ├── raw/
-│   └── preprocessed/
 ├── notebooks/
 │   ├── 01-dataset-exploration.ipynb
 │   ├── 02-image-preprocessing.ipynb
@@ -339,8 +346,10 @@ fashion-visual-search/
 │   ├── test_api.py
 │   └── test_inference.py
 ├── benchmark.py
+├── download_artifacts.py
 ├── frontend.py
 ├── requirements.txt
+├── requirements-dev.txt
 ├── .gitignore
 └── README.md
 ```
@@ -353,7 +362,6 @@ Potential improvements include:
 - **Model optimization:** Explore more efficient backbones and inference optimization.
 - **Retrieval quality:** Experiment with improved pair mining and metric learning strategies.
 - **Scalability:** Investigate approximate nearest-neighbor indexing for larger product galleries.
-- **Deployment:** Containerize the application with Docker and deploy it to a cloud environment.
 - **Monitoring:** Add structured logging and API performance monitoring.
 
 ## Author
