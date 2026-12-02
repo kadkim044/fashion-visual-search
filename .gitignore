@@ -1,24 +1,26 @@
-#Python
+
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
 
-#Virtual environment
+# Virtual environment
 .venv/
 
-#Testing
+# Testing
 .pytest_cache/
 .coverage
 
-#Jupyter
+# Jupyter
 .ipynb_checkpoints/
 
-#Data and model artifacts
+# Dataset and downloaded artifacts
 data/raw/
 data/preprocessed/
+gallery_images.zip
 
-#Environment variables
+# Environment variables
 .env
 
-#IDE
+# IDE
 .vscode/

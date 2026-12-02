@@ -162,6 +162,57 @@ Model inference is the main computational bottleneck, while FAISS similarity sea
 
 ## Installation
 
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/kadkim044/fashion-visual-search.git
+cd fashion-visual-search
+```
+
+### 2. Create and activate a virtual environment
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### 3. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Download the model and gallery
+
+Download the trained Siamese Network, FAISS index, gallery metadata, and required gallery images:
+
+```bash
+python download_artifacts.py
+```
+
+This automatically retrieves the required files from Hugging Face and places them in the expected directories.
+
+### 5. Launch the application
+
+Start the FastAPI backend:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+In a separate terminal, activate the virtual environment and launch Streamlit:
+
+```bash
+streamlit run frontend.py
+```
+
+Open the URL displayed by Streamlit in your browser.
+
+### 6. Run the tests (optional)
+
+```bash
+python -m pytest -v
+```
 ### Requirements
 
 - Python 3.13
