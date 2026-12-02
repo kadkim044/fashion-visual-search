@@ -1,7 +1,22 @@
+from src.inference import (
+    load_resources,
+    get_transform,
+    get_embedding,
+    search_similar
+)
+
+from download_artifacts import main as download_artifacts
+
 import streamlit as st
 import requests
 from PIL import Image
 from app.config import IMAGE_DIR
+
+@st.cache_resource
+def initialize_resources():
+    return load_resources(), get_transform()
+(resources, transform) = initialize_resources()
+model, device, index, gallery_ids, gallery_categories = resources
 
 st.title("Fashion Visual Search")
 st.write("Upload an image of a fashion item to discover visually similar products from our collection, powered by AI.")
@@ -16,13 +31,28 @@ if uploaded_file !=None:
         if st.button("search",width="stretch"):
             files={"file":(uploaded_file.name,uploaded_file.getvalue(),uploaded_file.type)}
             try:
-                response=requests.post("http://127.0.0.1:8000/search",files=files,timeout=60
-                                       ,params={"k":selected_k})
-                response.raise_for_status()
-                data=response.json()
-                ids=data["ids"][0]
-                categories=data["categories"][0]
-                scores = data["scores"]
+                query_embedding = get_embedding(
+                    model, img, transform, device
+                )
+                D, I, categories = search_similar(
+                    index,
+                    query_embedding,
+                    gallery_ids,
+                    gallery_categories,
+                    k=selected_k
+                )
+                ids = I[0]
+                categories = categories[0]
+                scores = D[0]
+                
+                
+                #response=requests.post("http://127.0.0.1:8000/search",files=files,timeout=60
+                #                       ,params={"k":selected_k})
+                #response.raise_for_status()
+                #data=response.json()
+                #ids=data["ids"][0]
+                #categories=data["categories"][0]
+                #scores = data["scores"]
                 st.subheader("Similar products")
                 cols=st.columns(5)
                 for i,image_id in enumerate(ids):
@@ -39,3 +69,5 @@ if uploaded_file !=None:
                 st.error(f"Unexpected API response: {e}")
             except FileNotFoundError:
                 st.error("One of the retrieved product images could not be found.")
+            except Exception as e:
+                st.error(f"Search failed: {e}")

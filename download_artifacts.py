@@ -41,6 +41,11 @@ def download_gallery():
     print("Extracting gallery images...")
     with ZipFile(archive_path, "r") as archive:
         archive.extractall(IMAGE_DIR)
+    image_count = len(list(IMAGE_DIR.glob("*.jpg")))
+    if image_count != 35542:
+        raise RuntimeError(
+            f"Expected 35542 images, found {image_count}"
+        )
     marker.touch()
     print("Gallery images successfully extracted.")
 def main():
